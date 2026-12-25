@@ -1,1036 +1,237 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title> Weijun Wang | Creative Technologist & Interaction Designer</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-
-    <style>
-        :root {
-            /* 米黄底色与高对比度配色 */
-            --bg-color: #F4F1EB;
-            --text-color: #1A1A1A;
-            --text-muted: #5A5A5A;
-            --accent-color: #FF4500; /* 亮橘红点缀 */
-            --border-color: rgba(26, 26, 26, 0.15);
-            
-            --font-en: 'Space Grotesk', sans-serif;
-            --font-zh: 'Noto Serif SC', serif;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
-        ::selection { background-color: var(--accent-color); color: var(--bg-color); }
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--bg-color); }
-        ::-webkit-scrollbar-thumb { background: rgba(26,26,26,0.3); border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
-
-        body {
-            font-family: var(--font-en);
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-            overflow-x: hidden;
-            position: relative;
-        }
-
-        h1, h2, h3, h4, h5 { font-family: var(--font-zh); font-weight: 900; }
-        .en-font { font-family: var(--font-en); font-weight: 600; }
-
-        /* =========================================================
-           ✨ 全局交互粒子画布 ✨
-           ========================================================= */
-        #interactive-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        /* === 布局架构 === */
-        .layout-wrapper {
-            display: flex;
-            min-height: 100vh;
-            position: relative;
-            z-index: 10;
-        }
-
-        /* =========================================================
-           ✨ 抽屉式导航栏 (Drawer Sidebar) ✨
-           ========================================================= */
-        
-        /* 汉堡菜单按钮 */
-        .menu-toggle {
-            position: fixed;
-            top: 2.5rem;
-            left: 2.5rem;
-            z-index: 1002;
-            background: rgba(244, 241, 235, 0.85);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border: 1px solid var(--border-color);
-            border-radius: 50%;
-            width: 56px;
-            height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 1.8rem;
-            color: var(--text-color);
-            transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        }
-        .menu-toggle:hover {
-            background: var(--accent-color);
-            color: #fff;
-            border-color: var(--accent-color);
-            transform: scale(1.05) rotate(5deg);
-        }
-
-        /* 侧边栏遮罩层 */
-        .sidebar-overlay {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100vw; height: 100vh;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
-            z-index: 1000;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.4s ease;
-        }
-        .sidebar-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* 侧边栏本体 */
-        .sidebar {
-            width: 360px; 
-            height: 100vh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            border-right: 1px solid var(--border-color);
-            padding: 8rem 3rem 4rem 3rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            background-color: var(--bg-color);
-            z-index: 1001;
-            
-            transform: translateX(-100%);
-            transition: transform 0.5s cubic-bezier(0.25, 1, 0.2, 1);
-            box-shadow: 10px 0 30px rgba(0,0,0,0);
-        }
-        .sidebar.open {
-            transform: translateX(0);
-            box-shadow: 10px 0 30px rgba(0,0,0,0.1);
-        }
-
-        .logo-area h1 {
-            font-size: 3rem;
-            line-height: 1;
-            margin-bottom: 0.5rem;
-            letter-spacing: 2px;
-        }
-        .logo-area .en-name { font-size: 1.2rem; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase;}
-        
-        .nav-menu { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 3rem; }
-        .nav-menu a {
-            font-family: var(--font-zh);
-            font-size: 1.3rem; 
-            color: var(--text-color);
-            text-decoration: none;
-            display: flex; align-items: center; gap: 0.5rem;
-            transition: color 0.3s ease;
-        }
-        .nav-menu a:hover { color: var(--accent-color); }
-        .nav-menu a::before { content: '→'; font-family: var(--font-en); opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateX(-10px); }
-        .nav-menu a:hover::before { opacity: 1; transform: translateX(0); }
-
-        .contact-info { font-family: var(--font-en); font-size: 0.95rem; color: var(--text-muted); }
-        .contact-info p { margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;}
-        .contact-info i { font-size: 1.3rem; color: var(--text-color); }
-
-        /* 语言切换 */
-        .lang-switch { display: flex; gap: 1rem; margin-top: 1.5rem; }
-        .lang-switch button { 
-            background: none; border: none; color: rgba(26,26,26,0.4); 
-            font-family: inherit; font-size: 1rem; cursor: pointer; transition: color 0.3s; padding: 0.2rem; font-weight: 700;
-        }
-        .lang-switch button:hover, .lang-switch button.active { color: var(--accent-color); }
-
-        /* --- 主内容区 --- */
-        .main-content {
-            margin-left: 0;
-            width: 100%;
-            padding: 0;
-            background: transparent;
-        }
-
-        .section-block {
-            padding: 6rem 5rem 6rem 8rem;
-        }
-        .section-header {
-            display: flex; align-items: baseline; gap: 1rem; margin-bottom: 4rem;
-        }
-        .section-header h2 { font-size: 2.5rem; }
-        .section-header span { font-family: var(--font-en); color: var(--accent-color); font-size: 0.9rem; text-transform: uppercase; font-weight: 600; letter-spacing: 1px;}
-
-        /* --- Hero 区 --- */
-        .hero-section {
-            min-height: 90vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        /* 名字标签样式 */
-        .hero-name-label {
-            font-family: var(--font-en);
-            font-size: clamp(1rem, 2vw, 1.25rem);
-            font-weight: 700;
-            color: var(--accent-color);
-            letter-spacing: 2px;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-        .hero-name-label::before {
-            content: '';
-            display: inline-block;
-            width: 40px;
-            height: 2px;
-            background-color: var(--accent-color);
-        }
-
-        .hero-title-main {
-            font-family: var(--font-en);
-            font-weight: 700;
-            font-size: clamp(4.5rem, 10vw, 9rem);
-            line-height: 0.9;
-            text-transform: uppercase;
-            margin-bottom: 2rem;
-            letter-spacing: -0.02em;
-        }
-        
-        .text-stroke {
-            -webkit-text-stroke: 2px var(--text-color);
-            color: transparent;
-            transition: color 0.5s ease;
-        }
-        .text-stroke:hover { color: var(--accent-color); -webkit-text-stroke: 2px var(--accent-color); }
-
-        .hero-roles {
-            font-family: var(--font-zh);
-            font-size: clamp(1.25rem, 2.5vw, 1.75rem);
-            font-weight: 600;
-            line-height: 1.5;
-            margin-bottom: 2.5rem;
-            border-left: 4px solid var(--accent-color);
-            padding-left: 1.5rem;
-            color: var(--text-color);
-        }
-        
-        .hero-desc {
-            font-family: var(--font-zh);
-            font-size: 1.15rem;
-            color: var(--text-color);
-            max-width: 800px;
-            line-height: 1.8;
-            background: rgba(255, 255, 255, 0.4);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 1.5rem 2rem;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.03);
-        }
-
-        /* 跑马灯分隔带 */
-        .marquee-strip {
-            background-color: var(--text-color);
-            color: var(--bg-color);
-            padding: 1rem 0;
-            overflow: hidden;
-            display: flex;
-            white-space: nowrap;
-        }
-        .marquee-content {
-            font-family: var(--font-en);
-            font-weight: 600;
-            font-size: 1.1rem;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            animation: marquee 20s linear infinite;
-        }
-        .marquee-content span { margin: 0 2rem; }
-        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-
-        /* =========================================================
-           ✨ 作品案例：交错式悬浮卡片排版 (Editorial Layout) ✨
-           ========================================================= */
-        .portfolio-wrapper {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .editorial-row {
-            display: grid;
-            grid-template-columns: 1.3fr 1fr;
-            gap: 4rem;
-            align-items: center;
-            margin-bottom: 6rem;
-        }
-        
-        .editorial-row:nth-child(even) { grid-template-columns: 1fr 1.3fr; }
-        .editorial-row:nth-child(even) .project-media-wrap { order: 2; }
-
-        .project-media-wrap {
-            width: 100%;
-            aspect-ratio: 16 / 10;
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.4);
-            position: relative;
-            background: #111;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.4s ease;
-            cursor: pointer;
-        }
-        .project-media-wrap:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
-        }
-        .project-media-wrap video, .project-media-wrap img {
-            width: 100%; height: 100%; object-fit: cover; opacity: 0.9; transition: opacity 0.4s ease;
-        }
-        .project-media-wrap:hover video, .project-media-wrap:hover img {
-            opacity: 1;
-        }
-
-        .play-overlay {
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%) scale(0.8);
-            background: rgba(255, 69, 0, 0.9);
-            color: white;
-            width: 60px; height: 60px;
-            border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 24px;
-            opacity: 0;
-            transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-        }
-        .project-media-wrap:hover .play-overlay {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
-        }
-
-        .project-info {
-            display: flex; flex-direction: column; align-items: flex-start;
-            background: rgba(255, 255, 255, 0.45);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 2.5rem;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.03);
-            transition: transform 0.4s ease;
-        }
-        .project-info:hover { transform: translateY(-4px); }
-
-        .proj-meta {
-            display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;
-            font-family: var(--font-en); text-transform: uppercase; font-size: 0.85rem; color: var(--text-muted);
-        }
-        .proj-year { 
-            background: var(--text-color); color: var(--bg-color); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700; 
-        }
-        .proj-title { 
-            font-size: 2.2rem; margin-bottom: 1rem; font-weight: 900; line-height: 1.2; font-family: var(--font-zh);
-        }
-        .proj-desc { 
-            font-size: 1rem; color: var(--text-muted); margin-bottom: 2rem; line-height: 1.8; font-family: var(--font-zh);
-        }
-        .proj-tags { 
-            display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2.5rem;
-        }
-        .proj-tag { 
-            font-family: var(--font-en); font-size: 0.75rem; border: 1px solid var(--border-color); padding: 0.2rem 0.6rem; border-radius: 99px; font-weight: 600;
-        }
-
-        .pdf-btn {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            background: transparent; border: 2px solid var(--text-color);
-            padding: 0.6rem 1.2rem; border-radius: 999px;
-            font-family: var(--font-zh); font-size: 0.9rem; font-weight: 700;
-            color: var(--text-color); text-decoration: none; transition: all 0.3s ease;
-        }
-        .pdf-btn i { font-size: 1.2rem; }
-        .pdf-btn:hover { 
-            background: var(--accent-color); border-color: var(--accent-color); color: #fff; transform: translateY(-2px); 
-        }
-
-        /* === 简历/经历排版 === */
-        .resume-grid {
-            display: grid;
-            grid-template-columns: 1fr 2fr;
-            gap: 4rem;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-        .resume-block h3 {
-            font-family: var(--font-en); font-size: 1.3rem; text-transform: uppercase; margin-bottom: 2rem; color: var(--accent-color); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;
-        }
-        .resume-item { margin-bottom: 2rem; }
-        .resume-item-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; flex-wrap: wrap;}
-        .resume-item-header h4 { font-size: 1.2rem; }
-        .resume-date { font-family: var(--font-en); font-size: 0.85rem; color: var(--text-muted); }
-        .resume-sub { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; }
-        
-        .resume-card {
-            background: rgba(255, 255, 255, 0.45);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 3rem;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.03);
-        }
-
-        /* --- 响应式适配 --- */
-        @media (max-width: 1024px) {
-            .section-block { padding: 5rem 3rem; }
-            .editorial-row, .editorial-row:nth-child(even) {
-                grid-template-columns: 1fr; gap: 2rem; margin-bottom: 4rem;
-            }
-            .editorial-row:nth-child(even) .project-media-wrap { order: -1; }
-            .resume-grid { grid-template-columns: 1fr; gap: 2rem; }
-            .menu-toggle { top: 2rem; left: 2rem; }
-        }
-
-        @media (max-width: 768px) {
-            .menu-toggle { top: 1.5rem; left: 1.5rem; width: 48px; height: 48px; font-size: 1.5rem;}
-            .sidebar { padding: 6rem 2rem 3rem 2rem; width: 300px;}
-            
-            .section-block { padding: 6rem 1.5rem 3rem 1.5rem; }
-            .section-header { flex-direction: column; align-items: flex-start; gap: 0.5rem; margin-bottom: 2rem; }
-            .section-header h2 { font-size: 2rem; line-height: 1.2; }
-            
-            .hero-section { min-height: auto; padding-top: 8rem; justify-content: flex-start;}
-            
-            .hero-name-label { font-size: 0.9rem; } /* 移动端适配名字大小 */
-            .hero-title-main { font-size: 3.5rem; margin-bottom: 1.5rem;}
-            .hero-roles { font-size: 1.15rem; border-left-width: 3px; padding-left: 1rem; margin-bottom: 1.5rem;}
-            .hero-desc { font-size: 1.05rem; padding: 1.2rem;}
-            
-            .project-info { padding: 1.5rem; }
-            .proj-title { font-size: 1.8rem; }
-            
-            .resume-card { padding: 1.5rem; }
-            .resume-block h3 { margin-bottom: 1.5rem; }
-            
-            footer { padding: 2rem 1.5rem; text-align: left; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F4F1EB">
+  <meta name="description" content="Weijun Wang — Creative Technology Designer exploring interactive systems, AI-driven experiences and real-time creative technology.">
+  <title>Weijun Wang — Creative Technologist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <canvas id="interactive-canvas" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
 
-    <canvas id="interactive-canvas"></canvas>
+  <header class="topbar">
+    <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+      <i class="ph ph-list"></i>
+    </button>
+    <div class="topbar-right">
+      <span class="availability"><span class="status-dot"></span><span data-i18n="availability">OPEN TO OPPORTUNITIES</span></span>
+      <a class="brand-mark" href="#home" aria-label="Weijun Wang home">
+        <span class="brand-symbol">W<span>.</span></span>
+        <span class="brand-name">WEIJUN WANG</span>
+      </a>
+    </div>
+  </header>
 
-    <div class="layout-wrapper">
-        
-        <button class="menu-toggle" id="menu-toggle" aria-label="Toggle Menu">
-            <i class="ph ph-list"></i>
-        </button>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation" aria-hidden="true">
+    <div class="sidebar-top">
+      <div class="sidebar-kicker">INDEX <span> / 00—04</span></div>
+      <button class="sidebar-close" id="sidebar-close" aria-label="Close navigation"><i class="ph ph-x"></i></button>
+    </div>
+    <nav class="nav-menu">
+      <a href="#home"><span class="nav-number">01</span><span data-i18n="navHome">首页</span><i class="ph ph-arrow-up-right"></i></a>
+      <a href="#approach"><span class="nav-number">02</span><span data-i18n="navApproach">AI 赋能</span><i class="ph ph-arrow-up-right"></i></a>
+      <a href="#projects"><span class="nav-number">03</span><span data-i18n="navProjects">作品案例</span><i class="ph ph-arrow-up-right"></i></a>
+      <a href="#about"><span class="nav-number">04</span><span data-i18n="navAbout">能力与背景</span><i class="ph ph-arrow-up-right"></i></a>
+      <a href="#contact"><span class="nav-number">05</span><span data-i18n="navContact">联系我</span><i class="ph ph-arrow-up-right"></i></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="language-switch" aria-label="Language selector">
+        <button type="button" class="active" data-lang="zh">中</button>
+        <span>/</span>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <p class="sidebar-note">INTERACTION · SYSTEMS · EXPERIMENTS</p>
+      <a class="sidebar-email" href="mailto:1970680124@qq.com">1970680124@qq.com <i class="ph ph-arrow-up-right"></i></a>
+    </div>
+  </aside>
 
-        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  <main>
+    <section class="hero section-shell" id="home">
+      <div class="hero-main">
+        <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="heroEyebrow">CREATIVE TECHNOLOGY / AI / INTERACTIVE SYSTEMS</span></div>
+        <h1 class="hero-title"><span>CREATIVE</span><span class="outline-word">TECHNOLOGIST<span class="title-period">.</span></span></h1>
+        <div class="hero-role-block">
+          <p class="hero-role-cn" data-i18n="heroRole">创意技术设计</p>
+          <p class="hero-tagline" data-i18n="heroTagline">通过技术实现设计，通过设计赋予技术体验。</p>
+        </div>
+        <p class="hero-intro" data-i18n="heroIntro">你好，我是 Weijun，我是一名专注于交互系统与 AI 创意技术的设计师，擅长将抽象概念转化为可运行的数字体验。从游戏机制与交互原型，到实时视觉系统与程序化生成，我结合设计思维、编程能力与实时开发工具，探索技术与用户体验之间的可能性。我相信，好的设计不仅应该被看见，更应该能够被体验、被交互，并真正运行起来。</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="#projects"><span data-i18n="heroWorkCta">探索作品</span><i class="ph ph-arrow-down-right"></i></a>
+          <a class="text-link" href="Weijun_Wang_简历.pdf" target="_blank" rel="noopener"><span data-i18n="heroResumeCta">查看简历</span><i class="ph ph-arrow-up-right"></i></a>
+        </div>
+      </div>
+      <div class="hero-side" aria-label="Portfolio focus">
+        <div class="hero-index"><span>PORTFOLIO</span><span>2025—2026</span></div>
+        <div class="orbit-graphic" aria-hidden="true">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+          <div class="orbit-core"><span>W<span>.</span></span></div>
+          <span class="orbit-node node-a"></span><span class="orbit-node node-b"></span><span class="orbit-node node-c"></span>
+          <span class="orbit-label label-a">DESIGN</span><span class="orbit-label label-b">CODE</span><span class="orbit-label label-c">PLAY</span>
+        </div>
+        <div class="hero-side-caption"><span class="caption-marker">01 /</span><span data-i18n="heroSideCaption">让技术成为体验的一部分。</span></div>
+      </div>
+      <div class="hero-bottomline"><span>FOCUS / CREATIVE TECHNOLOGY DESIGN</span><span>SCROLL TO EXPLORE <i class="ph ph-arrow-down"></i></span></div>
+    </section>
 
-        <aside class="sidebar" id="sidebar">
-            <div class="logo-area">
-                <h1>王炜竣</h1>
-                <div class="en-name">Weijun Wang <span style="color:var(--accent-color);">//</span></div>
-            </div>
-
-            <nav class="nav-menu">
-                <a href="#projects" class="nav-link" data-i18n="navWork">作品案例 <span class="en-font" style="font-size:0.8rem; color:var(--text-muted)">CASES</span></a>
-                <a href="#experience" class="nav-link" data-i18n="navAbout">能力与背景 <span class="en-font" style="font-size:0.8rem; color:var(--text-muted)">RESUME</span></a>
-            </nav>
-
-            <div class="contact-info">
-                <div class="lang-switch">
-                    <button onclick="setLang('zh')" id="btn-zh" class="active">中文</button>
-                    <button onclick="setLang('en')" id="btn-en">EN</button>
-                </div>
-                <div style="margin-top: 1.5rem;">
-                    <p><i class="ph ph-envelope-simple"></i> 1970680124@qq.com</p>
-                    <p><i class="ph ph-phone"></i> +86 15763936958</p>
-                    <p><i class="ph ph-wechat-logo"></i> J-Wei23</p>
-                </div>
-            </div>
-        </aside>
-
-        <main class="main-content">
-            
-            <section class="section-block hero-section">
-                <div class="hero-content-wrapper">
-                    <div class="hero-name-label" data-i18n="heroName">王炜竣 WEIJUN WANG</div>
-
-                    <div class="hero-title-main">
-                        <span data-i18n="title1">CREATIVE</span><br>
-                        <span class="text-stroke" data-i18n="title2">TECHNOLOGIST</span>
-                    </div>
-
-                    <div class="hero-roles">
-                        <span data-i18n="subRole1">创意技术设计师</span> <br>
-                        <span style="color:var(--text-muted); font-family: var(--font-en);">&times;</span> <span data-i18n="subRole2">通过技术实现设计，通过设计赋予技术体验。</span> <br>
-                    </div>
-                    
-                    <p class="hero-desc" data-i18n="bioText">
-                        你好，我是 Weijun，我是一名专注于交互系统与AI创意技术的设计师，擅长将抽象概念转化为可运行的数字体验。从游戏机制与交互原型，到实时视觉系统与程序化生成，我结合设计思维、编程能力与实时开发工具，探索技术与用户体验之间的可能性。我相信，好的设计不仅应该被看见，更应该能够被体验、被交互，并真正运行起来。
-                    </p>
-                </div>
-            </section>
-
-            <div class="marquee-strip">
-                <div class="marquee-content">
-                    <span>INTERACTION DESIGN</span> <span>USER EXPERIENCE</span> <span>RAPID PROTOTYPING</span> <span>DIGITAL FUTURES</span> <span>SPATIAL COMPUTING</span> <span>VISUAL ARTS</span>
-                    <span>INTERACTION DESIGN</span> <span>USER EXPERIENCE</span> <span>RAPID PROTOTYPING</span> <span>DIGITAL FUTURES</span> <span>SPATIAL COMPUTING</span> <span>VISUAL ARTS</span>
-                </div>
-            </div>
-
-            <section id="projects" class="section-block">
-                <div class="section-header">
-                    <h2 data-i18n="secProjects">作品案例</h2>
-                    <span>Selected Works</span>
-                </div>
-
-                <div class="portfolio-wrapper">
-                    
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/ai_view_preview.mp4', '_blank')">
-                            <video src="assets/ai_view_preview.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="proj1Role">空间交互 / WebGL</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj1Title">算法环境界 (Umwelt)</h3>
-                            <p class="proj-desc" data-i18n="proj1Desc">构建基于浏览器的实时交互体验。运用 Three.js 与音频频谱分析，将不可见的数据环境转化为可视、可互动的系统界面反馈。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">UI/UX</span><span class="proj-tag">Three.js</span><span class="proj-tag">Web Audio</span>
-                            </div>
-                            <a href="assets/The Algorithmic Umwelt.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/Sonic_Rorschach.mp4', '_blank')">
-                            <video src="assets/Sonic_Rorschach.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="projTDRole">音视觉交互 / TouchDesigner</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="projTDTitle">声纹罗夏</h3>
-                            <p class="proj-desc" data-i18n="projTDDesc">基于 TouchDesigner 开发的音频可视化交互系统。将实时声波转化为如同罗夏墨迹测试般的动态对称视觉图案，探索听觉与生成艺术的感知映射。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Audio-Visual</span><span class="proj-tag">TouchDesigner</span><span class="proj-tag">Generative Art</span>
-                            </div>
-                            <a href="assets/Sonic_Rorschach.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/STACS_preview.mp4', '_blank')">
-                            <video src="assets/STACS_preview.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="proj2Role">系统交互 / 战术模拟</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj2Title">S.T.A.C.S. 战术系统</h3>
-                            <p class="proj-desc" data-i18n="proj2Desc">战术博弈游戏原型。包含深度的指挥逻辑与交互系统，重点设计了高密度信息环境下的交互界面与反馈架构。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Tactics</span><span class="proj-tag">Browser-based</span><span class="proj-tag">System UI</span>
-                            </div>
-                            <a href="assets/STACS.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/The Pathfinding Mold.mp4', '_blank')">
-                            <video src="assets/The Pathfinding Mold.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="proj3Role">算法生成 / 视觉系统</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj3Title">流光巡径</h3>
-                            <p class="proj-desc" data-i18n="proj3Desc">探索数字生命的生长形态。使用 Houdini 研发程序化寻路算法系统，将冰冷的逻辑规则转译为具有高度随机美感的生成艺术。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Generative Art</span><span class="proj-tag">Houdini</span><span class="proj-tag">Algorithms</span>
-                            </div>
-                            <a href="assets/The Pathfinding Mold.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/Dust Bunny Preview.mp4', '_blank')">
-                            <video src="assets/Dust Bunny Preview.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="proj4Role">3C 体验 / 环境交互</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj4Title">灰尘精灵</h3>
-                            <p class="proj-desc" data-i18n="proj4Desc">以空间探索为主导的机制原型。设计角色 3D 控制器与“吸附”交互机制，精准把控物理反馈与玩家操作预期的匹配度。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">User Experience</span><span class="proj-tag">Prototyping</span><span class="proj-tag">Unity</span>
-                            </div>
-                            <a href="assets/Dust Bunny-Design-Document.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/Boba UFO.mp4', '_blank')">
-                            <video src="assets/Boba UFO.mp4" autoplay loop muted playsinline></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2025</span>
-                                <span class="proj-role" data-i18n="proj5Role">交互原型 / C#开发</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj5Title">UFO RUN</h3>
-                            <p class="proj-desc" data-i18n="proj5Desc">基于 C# 构建的交互物理原型。设计磁力吸收机制与动态收集反馈逻辑，通过持续的交互循环验证操作系统的心流体验。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Interaction</span><span class="proj-tag">Unity 3D</span><span class="proj-tag">C# Physics</span>
-                            </div>
-                            <a href="assets/UFO Game-Design-Document.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/particle time distortion.mp4', '_blank')">
-                            <video src="assets/particle time distortion.mp4" autoplay loop muted playsinline style="object-position: center;"></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2026</span>
-                                <span class="proj-role" data-i18n="proj6Role">视觉表现 / PCG</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj6Title">逆熵重构</h3>
-                            <p class="proj-desc" data-i18n="proj6Desc">程序化物理特效实现。运用 Houdini 进行柔体破坏与时间倒流模拟，将复杂的计算逻辑转化为直观的视觉反馈表现。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Houdini VFX</span><span class="proj-tag">Tech Art</span>
-                            </div>
-                            <a href="assets/Entropy and the Reconstruction of Time.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="editorial-row">
-                        <div class="project-media-wrap" onclick="window.open('assets/Rainday Toronto.mp4', '_blank')">
-                            <video src="assets/Rainday Toronto.mp4" autoplay loop muted playsinline style="object-position: center;"></video>
-                            <div class="play-overlay"><i class="ph-fill ph-play"></i></div>
-                        </div>
-                        <div class="project-info">
-                            <div class="proj-meta">
-                                <span class="proj-year">2025</span>
-                                <span class="proj-role" data-i18n="proj7Role">关卡搭建 / UE5</span>
-                            </div>
-                            <h3 class="proj-title" data-i18n="proj7Title">夜雨迷城</h3>
-                            <p class="proj-desc" data-i18n="proj7Desc">基于 UE5 的空间场景搭建。利用 Niagara 粒子系统实现环境渲染，完成 Blockout 与实时光影配置，构建具象化的空间体验。</p>
-                            <div class="proj-tags">
-                                <span class="proj-tag">Unreal Engine 5</span><span class="proj-tag">Level Blockout</span>
-                            </div>
-                            <a href="assets/Realtime Cinematic + Sound Project_Project Description Document.pdf" target="_blank" class="pdf-btn">
-                                <i class="ph ph-file-text"></i> <span data-i18n="pdfBtn">查看项目详情</span>
-                            </a>
-                        </div>
-                    </div>
-
-                </div>
-            </section>
-
-            <section id="experience" class="section-block" style="border-top: 1px solid var(--border-color);">
-                <div class="resume-grid">
-                    
-                    <div class="resume-card">
-                        <div class="resume-block" style="margin-bottom: 3rem;">
-                            <h3 data-i18n="resumeSkills">核心能力 Core Capabilities</h3>
-                            <div class="resume-item">
-                                <h4 style="font-family: var(--font-zh);" data-i18n="skill1">交互与系统设计</h4>
-                                <p class="resume-sub" style="font-weight:normal; color:var(--text-muted); font-size:0.9rem;" data-i18n="skill1Sub">交互逻辑规划、规则系统搭建、操作反馈调优</p>
-                            </div>
-                            <div class="resume-item">
-                                <h4 style="font-family: var(--font-zh);" data-i18n="skill2">技术原型开发</h4>
-                                <p class="resume-sub" style="font-weight:normal; color:var(--text-muted); font-size:0.9rem;" data-i18n="skill2Sub">使用 Unity、UE5 与 C# 快速构建与验证高保真交互原型</p>
-                            </div>
-                            <div class="resume-item">
-                                <h4 style="font-family: var(--font-zh);" data-i18n="skill3">程序化与视觉呈现</h4>
-                                <p class="resume-sub" style="font-weight:normal; color:var(--text-muted); font-size:0.9rem;" data-i18n="skill3Sub">掌握 Houdini 程序化生成 (PCG)、3D 环境搭建与视觉排版</p>
-                            </div>
-                        </div>
-
-                        <div class="resume-block">
-                            <h3 data-i18n="resumeTools">开发工具 Toolset</h3>
-                            <p style="font-size:0.9rem; line-height:1.8;">
-                                <strong style="font-family:var(--font-zh);">三维与引擎：</strong><br>Unity, Unreal Engine 5, Houdini, TouchDesigner<br><br>
-                                <strong style="font-family:var(--font-zh);">逻辑开发：</strong><br>C#, C++, Python, JavaScript<br><br>
-                                <strong style="font-family:var(--font-zh);">设计媒介：</strong><br>Adobe CC (Ai, Ps, Pr, Ae), Figma, WebGL
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="resume-card">
-                        <div class="resume-block" style="margin-bottom: 3rem;">
-                            <h3 data-i18n="resumeEdu">教育背景 Education</h3>
-                            <div class="resume-item">
-                                <div class="resume-item-header">
-                                    <h4 style="font-family: var(--font-zh);" data-i18n="edu1School">安大略艺术设计大学 (OCAD U)</h4>
-                                    <span class="resume-date">2023.09 - 2026.06</span>
-                                </div>
-                                <p class="resume-sub" data-i18n="edu1Deg">数字未来 (Digital Futures), 设计学士</p>
-                                <p style="font-family:var(--font-en); font-size:0.9rem; color:var(--text-muted);" data-i18n="edu1Sub">GPA: 3.3/4 | 专业排名前 20%</p>
-                            </div>
-                            <div class="resume-item">
-                                <div class="resume-item-header">
-                                    <h4 style="font-family: var(--font-zh);" data-i18n="edu2School">乔治布朗学院 (George Brown)</h4>
-                                    <span class="resume-date">2023.05</span>
-                                </div>
-                                <p class="resume-sub" data-i18n="edu2Deg">平面与数字设计 高级文凭</p>
-                            </div>
-                        </div>
-
-                        <div class="resume-block" style="margin-bottom: 3rem;">
-                            <h3 data-i18n="resumeAward">荣誉与认证 Recognition</h3>
-                            <div class="resume-item" style="margin-bottom: 1.5rem;">
-                                <h4 style="font-family: var(--font-zh); font-size: 1.1rem; color: var(--text-color);">Level Up Showcase 2026 | 三等奖</h4>
-                                <p style="font-family:var(--font-zh); font-size:0.95rem; color:var(--text-muted);" data-i18n="aw1Desc">安省顶级数字媒体竞赛。参与交互原型《Dust Bunny》设计开发并获奖。</p>
-                            </div>
-                            <div class="resume-item">
-                                <h4 style="font-family: var(--font-en); font-size: 1.1rem; color: var(--text-color);">Epic Games Design Certificate</h4>
-                                <p style="font-family:var(--font-zh); font-size:0.95rem; color:var(--text-muted);" data-i18n="aw2Desc">系统覆盖引擎底层逻辑、实时交互设计与 UX/UI 体验规范。</p>
-                            </div>
-                        </div>
-                        
-                        <div style="margin-top: 3rem;">
-                            <a href="Weijun_Wang_简历.pdf" target="_blank" style="display: inline-flex; align-items: center; gap: 10px; background: var(--text-color); color: var(--bg-color); padding: 1rem 2rem; border-radius: 999px; text-decoration: none; font-family: var(--font-en); font-weight: bold; text-transform: uppercase; letter-spacing: 1px; transition: transform 0.3s, background 0.3s; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-                                <span data-i18n="resumeBtn">下载完整 PDF 简历</span> <i class="ph ph-download-simple" style="font-size: 1.2rem;"></i>
-                            </a>
-                        </div>
-                    </div>
-
-                </div>
-            </section>
-            
-            <footer style="padding: 2rem 5rem; font-family: var(--font-en); font-size: 0.8rem; color: var(--text-muted); text-align: right; background-color: var(--bg-color);">
-                &copy; 2026 WEIJUN WANG. DESIGNED FOR Portfolio.
-            </footer>
-
-        </main>
+    <div class="marquee-strip" aria-label="Areas of practice">
+      <div class="marquee-track">
+        <span>CREATIVE TECHNOLOGY DESIGN <b>✳</b> AI-POWERED INTERACTION <b>✳</b> INTERACTIVE SYSTEMS <b>✳</b> RAPID PROTOTYPING <b>✳</b> REAL-TIME EXPERIENCE <b>✳</b></span>
+        <span aria-hidden="true">CREATIVE TECHNOLOGY DESIGN <b>✳</b> AI-POWERED INTERACTION <b>✳</b> INTERACTIVE SYSTEMS <b>✳</b> RAPID PROTOTYPING <b>✳</b> REAL-TIME EXPERIENCE <b>✳</b></span>
+      </div>
     </div>
 
-    <script>
-        const translations = {
-            zh: {
-                navWork: "作品案例", navAbout: "能力与背景",
-                heroName: "王炜竣 WEIJUN WANG",
-                title1: "CREATIVE", title2: "TECHNOLOGIST",
-                subRole1: "创意技术设计师", subRole2: "通过技术实现设计，通过设计赋予技术体验。", 
-                bioText: "你好，我是 Weijun，我是一名专注于交互系统与AI创意技术的设计师，擅长将抽象概念转化为可运行的数字体验。从游戏机制与交互原型，到实时视觉系统与程序化生成，我结合设计思维、编程能力与实时开发工具，探索技术与用户体验之间的可能性。我相信，好的设计不仅应该被看见，更应该能够被体验、被交互，并真正运行起来。",
-                secProjects: "作品案例",
-                pdfBtn: "查看项目详情",
-                proj1Role: "空间交互 / WebGL", proj1Title: "算法环境界 (Umwelt)", proj1Desc: "构建基于浏览器的实时交互体验。运用 Three.js 与音频频谱分析，将不可见的数据环境转化为可视、可互动的系统界面反馈。",
-                projTDRole: "音视觉交互 / TouchDesigner", projTDTitle: "声纹罗夏", projTDDesc: "基于 TouchDesigner 开发的音频可视化交互系统。将实时声波转化为如同罗夏墨迹测试般的动态对称视觉图案，探索听觉与生成艺术的感知映射。",
-                proj2Role: "系统交互 / 战术模拟", proj2Title: "S.T.A.C.S. 战术系统", proj2Desc: "战术博弈游戏原型。包含深度的指挥逻辑与交互系统，重点设计了高密度信息环境下的交互界面与反馈架构。",
-                proj3Role: "算法生成 / 视觉系统", proj3Title: "流光巡径", proj3Desc: "探索数字生命的生长形态。使用 Houdini 研发程序化寻路算法系统，将冰冷的逻辑规则转译为具有高度随机美感的生成艺术。",
-                proj4Role: "3C 体验 / 环境交互", proj4Title: "灰尘精灵", proj4Desc: "以空间探索为主导的机制原型。设计角色 3D 控制器与“吸附”交互机制，精准把控物理反馈与玩家操作预期的匹配度。",
-                proj5Role: "交互原型 / C#开发", proj5Title: "UFO RUN", proj5Desc: "基于 C# 构建的交互物理原型。设计磁力吸收机制与动态收集反馈逻辑，通过持续的交互循环验证操作系统的心流体验。",
-                proj6Role: "视觉表现 / PCG", proj6Title: "逆熵重构", proj6Desc: "程序化物理特效实现。运用 Houdini 进行柔体破坏与时间倒流模拟，将复杂的计算逻辑转化为直观的视觉反馈表现。",
-                proj7Role: "关卡搭建 / UE5", proj7Title: "夜雨迷城", proj7Desc: "基于 UE5 的空间场景搭建。利用 Niagara 粒子系统实现环境渲染，完成 Blockout 与实时光影配置，构建具象化的空间体验。",
-                resumeSkills: "核心能力 Core Capabilities",
-                skill1: "交互与系统设计", skill1Sub: "交互逻辑规划、规则系统搭建、操作反馈调优",
-                skill2: "技术原型开发", skill2Sub: "使用 Unity、UE5 与 C# 快速构建与验证高保真交互原型",
-                skill3: "程序化与视觉呈现", skill3Sub: "掌握 Houdini 程序化生成 (PCG)、3D 环境搭建与视觉排版",
-                resumeTools: "开发工具 Toolset",
-                resumeEdu: "教育背景 Education",
-                edu1School: "安大略艺术设计大学 (OCAD U)", edu1Deg: "数字未来 (Digital Futures), 设计学士", edu1Sub: "GPA: 3.3/4 | 专业排名前 20%",
-                edu2School: "乔治布朗学院 (George Brown)", edu2Deg: "平面与数字设计 高级文凭",
-                resumeAward: "荣誉与认证 Recognition",
-                aw1Desc: "安省顶级数字媒体竞赛。参与交互原型《Dust Bunny》设计开发并获奖。",
-                aw2Desc: "系统覆盖引擎底层逻辑、实时交互设计与 UX/UI 体验规范。",
-                resumeBtn: "下载完整 PDF 简历"
-            },
-            en: {
-                navWork: "WORKS", navAbout: "ABOUT ME",
-                heroName: "WEIJUN WANG 王炜竣",
-                title1: "CREATIVE", title2: "TECHNOLOGIST",
-                subRole1: "Creative Tech", subRole2: "I design experiences and build the systems behind them.", 
-                bioText: "Hi, I'm Weijun, an Interaction Designer specializing in system generation and interactive prototyping. I am proficient in developing with Unity, Unreal Engine, and Houdini. My capabilities range from gray-boxing and scripting core mechanics to implementing procedural visual arts. I focus on integrating User Experience (UX) with technical architecture, executing complete development cycles from concept to high-fidelity prototypes.",
-                secProjects: "Selected Works",
-                pdfBtn: "VIEW CASE STUDY",
-                proj1Role: "Spatial UX / WebGL", proj1Title: "The Algorithmic Umwelt", proj1Desc: "A real-time browser-based interactive experience. Leveraging Three.js and Web Audio API, transforming invisible data into highly responsive, interactive systemic UI feedback.",
-                projTDRole: "Audio-Visual / TouchDesigner", projTDTitle: "Sonic Rorschach", projTDDesc: "An audio-visual interactive system developed in TouchDesigner. It translates real-time sound waves into dynamic, symmetrical visual patterns reminiscent of Rorschach inkblots, exploring the synesthesia between sound and generative art.",
-                proj2Role: "System Design / UI", proj2Title: "S.T.A.C.S.", proj2Desc: "A tactical wargame prototype featuring deep command logic and interactive systems, focusing on multi-dimensional information processing in high-density combat environments.",
-                proj3Role: "Generative Systems", proj3Title: "Flowing Light Pathfinding", proj3Desc: "Exploring the growth morphology of digital life. A procedural pathfinding algorithm developed in Houdini, translating rigid code into fluid, aesthetically generative art.",
-                proj4Role: "3C Experience / Interaction", proj4Title: "Dust Bunny", proj4Desc: "A spatial exploration prototype. Designed custom 3D controllers and 'absorption' mechanics to precisely match physical feedback with player expectations.",
-                proj5Role: "Prototyping / C#", proj5Title: "UFO RUN", proj5Desc: "An interactive physics prototype built with C#. I designed the magnetic absorption mechanics and dynamic feedback loops to validate user flow within virtual environments.",
-                proj6Role: "Tech Art / PCG", proj6Title: "Entropy & Rebirth", proj6Desc: "Procedural physics implementation using Houdini. Simulated soft-body destruction and time reversal to translate complex calculations into intuitive visual feedback.",
-                proj7Role: "Level Blockout / UE5", proj7Title: "Rainy Night Toronto", proj7Desc: "Spatial scene blockout in Unreal Engine 5. Utilized Niagara particle systems for environmental rendering, supported by real-time lighting configurations.",
-                resumeSkills: "Core Capabilities",
-                skill1: "Interaction & System Design", skill1Sub: "Interaction logic planning, rule system architecture, feedback tuning",
-                skill2: "Technical Prototyping", skill2Sub: "Rapid prototyping and validation using Unity, UE5, and C#",
-                skill3: "Procedural & Visual Arts", skill3Sub: "Houdini Procedural Generation (PCG), 3D environments, layout design",
-                resumeTools: "Toolset",
-                resumeEdu: "Education",
-                edu1School: "OCAD University | Toronto", edu1Deg: "Bachelor of Design, Digital Futures", edu1Sub: "GPA: 3.3/4 | Top 20%",
-                edu2School: "George Brown College", edu2Deg: "Advanced Diploma, Graphic & Digital Design",
-                resumeAward: "Recognition",
-                aw1Desc: "Top provincial digital media showcase. Contributed to the award-winning prototype 'Dust Bunny'.",
-                aw2Desc: "Covered underlying engine logic, real-time interaction, and UX/UI guidelines.",
-                resumeBtn: "DOWNLOAD RESUME (PDF)"
-            }
-        };
+    <section class="section-shell approach-section" id="approach">
+      <div class="section-heading reveal">
+        <div>
+          <p class="section-kicker">01 / AI IN PRACTICE</p>
+          <h2 data-i18n="ai0">让 AI 成为创作能力，<em>而不只是生成工具。</em></h2>
+        </div>
+        <p class="section-aside" data-i18n="ai1">AI 帮我更快地探索方向、排查问题和迭代原型，也能成为交互系统的一部分。我的判断标准是：它解决了什么问题，能否在可运行的原型里得到验证。</p>
+      </div>
+      <ol class="ai-flow reveal"><li data-i18n="f1">定义问题</li><li data-i18n="f2">AI 辅助发散</li><li data-i18n="f3">原型验证</li><li data-i18n="f4">设计决策</li></ol>
+      <div class="focus-grid ai-focus-grid">
+        <article class="focus-card reveal">
+          <div class="focus-card-top"><span>01</span><i class="ph ph-lightbulb"></i></div>
+          <p class="focus-label">AI AS A DESIGN PARTNER</p>
+          <h3 data-i18n="ai2">拓展思路，<br>发现新的可能。</h3>
+          <p class="focus-desc" data-i18n="ai3">在概念阶段利用生成式 AI 辅助资料归纳、创意发散与方案比较，快速探索不同的设计方向。我负责定义问题、筛选结果并建立设计判断，让 AI 帮助拓宽思路，而不是替代创作决策。</p>
+          <div class="focus-footer"><span>RESEARCH · IDEATION · DESIGN EXPLORATION</span></div>
+        </article>
+        <article class="focus-card focus-card-accent reveal">
+          <div class="focus-card-top"><span>02</span><i class="ph ph-code"></i></div>
+          <p class="focus-label">AI IN THE WORKFLOW</p>
+          <h3 data-i18n="ai4">加速制作，<br>把时间留给打磨。</h3>
+          <p class="focus-desc" data-i18n="ai5">在开发过程中，使用 AI 辅助代码理解、脚本思路整理、技术问题排查与文档记录，缩短从问题出现到尝试解决的路径。所有关键实现仍通过 Unity / Unreal 等工具实际运行、调试和验证，确保结果可靠并符合项目需求。</p>
+          <div class="focus-footer"><span>CODE ASSISTANCE · DEBUGGING · ITERATION</span></div>
+        </article>
+        <article class="focus-card focus-card-wide ai-case-feature reveal">
+          <div class="focus-card-top"><span>03</span><i class="ph ph-cpu"></i></div>
+          <div class="focus-wide-copy">
+            <p class="focus-label">AI-POWERED PROTOTYPES</p>
+            <h3 data-i18n="ai6">让 AI 进入<br>真实的交互情境。</h3>
+            <p class="focus-desc" data-i18n="ai7">我尝试将 AI 从创作辅助延伸到作品本身：明确用户输入、模型处理、系统规则与反馈方式，再通过交互原型观察它是否真正改善体验。下面两个实验分别探索 AI 在游戏系统与混合现实场景中的应用。</p>
+          </div>
+          <div class="ai-case-list">
+            <div class="ai-case">
+              <span class="ai-case-index">01 / WEB DEMO · GAME SYSTEM</span>
+              <h4 data-i18n="ai8">Aegis-Link · AI 战术指挥界面</h4>
+              <p data-i18n="ai9">构建科幻战术指挥系统的网页交互原型，设计本地 / 云端模型配置与提示词工作流，探索 AI 如何理解战场状态、参与指挥决策并生成符合世界观的情境反馈。目前重点验证交互结构与系统体验。</p>
+            </div>
+            <div class="ai-case">
+              <span class="ai-case-index">02 / QUEST 3 · MIXED REALITY</span>
+              <h4 data-i18n="ai10">空间情境问答 · 本地 LLM 探索</h4>
+              <p data-i18n="ai11">以 Quest 3 与本地 Ollama / Gemma 3 12B 为目标环境，探索从场景物体识别、上下文组织到视野内回答呈现的交互流程，关注空间信息如何触发 AI 响应，以及信息呈现的时机与可读性。</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
 
-        function setLang(lang) {
-            document.querySelectorAll('.lang-switch button').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(`btn-${lang}`).classList.add('active');
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if(translations[lang] && translations[lang][key]) {
-                    el.innerHTML = translations[lang][key];
-                }
-            });
-        }
+    <section class="projects-section" id="projects">
+      <div class="section-shell projects-inner">
+        <div class="section-heading reveal">
+          <div><p class="section-kicker">02 / SELECTED WORK</p><h2 data-i18n="projectsTitle">精选<em>作品。</em></h2></div>
+          <p class="section-aside" data-i18n="projectsAside">从游戏机制到生成式视觉，以下项目展示我如何将设计意图转化为交互逻辑与技术原型。</p>
+        </div>
+        <div class="project-toolbar reveal">
+          <div class="project-count"><span id="project-count">08</span><span data-i18n="projectCountLabel">SELECTED PROJECTS</span></div>
+          <div class="filter-group" role="group" aria-label="Filter projects">
+            <button class="filter-button active" type="button" data-filter="all" data-i18n="filterAll">全部</button>
+            <button class="filter-button" type="button" data-filter="game" data-i18n="filterGame">游戏系统</button>
+            <button class="filter-button" type="button" data-filter="creative" data-i18n="filterCreative">创意技术</button>
+          </div>
+        </div>
+        <div class="project-grid" id="project-grid" aria-live="polite"></div>
+      </div>
+    </section>
 
-        // ===================================================================
-        // ✨ 抽屉菜单逻辑 (Drawer Menu) ✨
-        // ===================================================================
-        document.addEventListener("DOMContentLoaded", () => {
-            const menuToggle = document.getElementById('menu-toggle');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-            const menuIcon = menuToggle.querySelector('i');
+    <section class="section-shell about-section" id="about">
+      <div class="section-heading reveal">
+        <div><p class="section-kicker">03 / BACKGROUND</p><h2 data-i18n="aboutTitle">关于我与<em>工作方法。</em></h2></div>
+        <p class="section-aside" data-i18n="aboutAside">我不把设计与开发看作彼此独立的阶段，而是把它们视为反复验证、持续打磨的过程。</p>
+      </div>
+      <div class="about-intro reveal">
+        <p class="about-statement" data-i18n="aboutStatement">我喜欢把复杂的问题拆解成清晰的规则，再通过原型观察这些规则如何影响体验。</p>
+        <div class="about-copy">
+          <p data-i18n="aboutPara1">在游戏项目中，我关注机制是否易于理解、操作是否有明确反馈，以及系统能否支持预期的玩家行为。在创意技术项目中，我更关注技术媒介本身的表达能力，以及交互如何让抽象的数据或概念变得可感知。</p>
+          <p data-i18n="aboutPara2">我的工作方式通常从一个可验证的问题开始：明确目标、搭建最小原型、测试反馈，再逐步完善实现。我希望成为能够理解设计意图、也能参与技术落地的团队成员。</p>
+        </div>
+      </div>
 
-            function toggleMenu() {
-                sidebar.classList.toggle('open');
-                overlay.classList.toggle('open');
-                
-                if (sidebar.classList.contains('open')) {
-                    menuIcon.classList.replace('ph-list', 'ph-x');
-                } else {
-                    menuIcon.classList.replace('ph-x', 'ph-list');
-                }
-            }
+      <div class="resume-layout">
+        <div class="resume-column">
+          <div class="resume-panel reveal">
+            <div class="panel-heading"><span class="section-kicker">CAPABILITIES</span><i class="ph ph-crosshair"></i></div>
+            <div class="capability-item"><span class="capability-index">A</span><div><h3 data-i18n="cap1Title">交互与系统设计</h3><p data-i18n="cap1Desc">交互流程、玩法规则、系统逻辑与操作反馈。</p></div></div>
+            <div class="capability-item"><span class="capability-index">B</span><div><h3 data-i18n="cap2Title">技术原型开发</h3><p data-i18n="cap2Desc">使用 Unity、Unreal Engine 与代码构建可测试的交互原型。</p></div></div>
+            <div class="capability-item"><span class="capability-index">C</span><div><h3 data-i18n="cap3Title">程序化与实时视觉</h3><p data-i18n="cap3Desc">程序化生成、实时视听交互与三维场景搭建。</p></div></div>
+            <div class="capability-item"><span class="capability-index">D</span><div><h3 data-i18n="cap4Title">跨专业协作</h3><p data-i18n="cap4Desc">连接设计与技术需求，整理实现流程并协助定位问题。</p></div></div>
+          </div>
+          <div class="resume-panel tools-panel reveal">
+            <div class="panel-heading"><span class="section-kicker" data-i18n="toolsetTitle">TOOLS & TECHNOLOGIES</span><i class="ph ph-wrench"></i></div>
+            <div class="tool-group"><span data-i18n="tool3d">3D / REAL-TIME</span><p>Unity · Unreal Engine 5 · Houdini · TouchDesigner</p></div>
+            <div class="tool-group"><span data-i18n="toolCode">PROGRAMMING</span><p>C# · C++ · Python · JavaScript</p></div>
+            <div class="tool-group"><span data-i18n="toolDesign">DESIGN / WEB</span><p>Adobe CC · Figma · WebGL · Three.js</p></div>
+            <p class="tool-note" data-i18n="toolNote">工具熟悉度因项目需求而异；我更重视理解工具原理并将其用于解决具体问题。</p>
+          </div>
+        </div>
 
-            menuToggle.addEventListener('click', toggleMenu);
-            overlay.addEventListener('click', toggleMenu);
+        <div class="resume-column">
+          <div class="resume-panel education-panel reveal">
+            <div class="panel-heading"><span class="section-kicker" data-i18n="educationTitle">EDUCATION</span><i class="ph ph-graduation-cap"></i></div>
+            <article class="timeline-item">
+              <div class="timeline-date">2023.09 — 2026.06</div>
+              <h3 data-i18n="edu1School">OCAD University</h3>
+              <p class="timeline-degree" data-i18n="edu1Degree">Bachelor of Design · Digital Futures</p>
+              <p class="timeline-note" data-i18n="edu1Note">GPA: 3.3 / 4.0 · Top 20%</p>
+            </article>
+            <article class="timeline-item">
+              <div class="timeline-date">2023.05</div>
+              <h3 data-i18n="edu2School">George Brown College</h3>
+              <p class="timeline-degree" data-i18n="edu2Degree">Advanced Diploma · Graphic & Digital Design</p>
+            </article>
+          </div>
+          <div class="resume-panel recognition-panel reveal">
+            <div class="panel-heading"><span class="section-kicker" data-i18n="recognitionTitle">RECOGNITION</span><i class="ph ph-medal"></i></div>
+            <article class="recognition-item"><span class="recognition-year">2026</span><div><h3 data-i18n="award1Title">Level Up Showcase · Third Place</h3><p data-i18n="award1Desc">参与交互原型《Dust Bunny》的设计与开发。</p></div></article>
+            <article class="recognition-item"><span class="recognition-year">CERT.</span><div><h3>Epic Games Design Certificate</h3><p data-i18n="award2Desc">与实时引擎设计及交互体验相关的课程认证。</p></div></article>
+            <a class="button button-outline resume-download" href="Weijun_Wang_简历.pdf" target="_blank" rel="noopener"><span data-i18n="downloadResume">查看完整 PDF 简历</span><i class="ph ph-arrow-up-right"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
 
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.addEventListener('click', () => {
-                    if (sidebar.classList.contains('open')) toggleMenu();
-                });
-            });
+    <section class="contact-section" id="contact">
+      <div class="section-shell contact-inner">
+        <p class="section-kicker reveal">04 / GET IN TOUCH</p>
+        <h2 class="contact-title reveal" data-i18n="contactTitle">有想法？<br><em>一起把它做出来。</em></h2>
+        <div class="contact-bottom reveal">
+          <p data-i18n="contactDesc">我正在寻找创意技术设计、AI 交互与原型开发相关的机会。欢迎交流项目、合作或工作机会。</p>
+          <a class="contact-email" href="mailto:1970680124@qq.com">1970680124@qq.com <i class="ph ph-arrow-up-right"></i></a>
+        </div>
+        <div class="contact-details">
+          <a href="tel:+8615763936958"><span>PHONE</span>+86 157 6393 6958</a>
+          <div><span>WECHAT</span>J-Wei23</div>
+          <div><span>FOCUS AREAS</span><span data-i18n="locationText">Creative Technology Design / AI-driven Interaction</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-            setLang('zh');
+  <footer class="site-footer">
+    <a class="footer-brand" href="#home">WEIJUN WANG<span>.</span></a>
+    <span>© <span id="current-year">2026</span> WEIJUN WANG</span>
+    <a href="#home" class="back-top"><span data-i18n="backTop">回到顶部</span><i class="ph ph-arrow-up"></i></a>
+  </footer>
 
-            // ===================================================================
-            // ✨ 全局视差粒子画布逻辑 (Parallax Interactive Canvas) ✨
-            // ===================================================================
-            const canvas = document.getElementById('interactive-canvas');
-            const ctx = canvas.getContext('2d');
-            
-            let particles = [];
-            let mouse = { x: undefined, y: undefined, radius: 150 };
-
-            window.addEventListener('mousemove', function(event) {
-                mouse.x = event.clientX;
-                mouse.y = event.clientY;
-            });
-
-            window.addEventListener('mouseleave', function() {
-                mouse.x = undefined;
-                mouse.y = undefined;
-            });
-
-            function initCanvas() {
-                canvas.width = window.innerWidth;
-                canvas.height = window.innerHeight;
-                particles = [];
-                const numParticles = window.innerWidth < 768 ? 50 : 120;
-                
-                for (let i = 0; i < numParticles; i++) {
-                    particles.push(new Particle());
-                }
-            }
-
-            window.addEventListener('resize', initCanvas);
-
-            let lastScrollY = window.scrollY;
-            window.addEventListener('scroll', () => {
-                let currentScrollY = window.scrollY;
-                let deltaY = currentScrollY - lastScrollY;
-                lastScrollY = currentScrollY;
-
-                particles.forEach(p => {
-                    p.y -= deltaY * 0.6; 
-                    p.baseY -= deltaY * 0.6;
-
-                    if (p.y < -150) {
-                        p.y += canvas.height + 300;
-                        p.baseY += canvas.height + 300;
-                        p.x = Math.random() * canvas.width;
-                        p.baseX = p.x;
-                    } else if (p.y > canvas.height + 150) {
-                        p.y -= canvas.height + 300;
-                        p.baseY -= canvas.height + 300;
-                        p.x = Math.random() * canvas.width;
-                        p.baseX = p.x;
-                    }
-                });
-            });
-
-            class Particle {
-                constructor() {
-                    this.x = Math.random() * canvas.width;
-                    this.y = Math.random() * (canvas.height + 300) - 150; 
-                    this.size = Math.random() * 2 + 1;
-                    this.baseX = this.x;
-                    this.baseY = this.y;
-                    this.density = (Math.random() * 30) + 1;
-                    this.color = 'rgba(26, 26, 26, 0.4)'; 
-                }
-
-                draw() {
-                    ctx.beginPath();
-                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                    ctx.fillStyle = this.color;
-                    ctx.fill();
-                }
-
-                update() {
-                    this.baseX += (Math.random() - 0.5) * 0.5;
-                    this.baseY += (Math.random() - 0.5) * 0.5;
-
-                    if (mouse.x !== undefined && mouse.y !== undefined) {
-                        let dx = mouse.x - this.x;
-                        let dy = mouse.y - this.y;
-                        let distance = Math.sqrt(dx * dx + dy * dy);
-                        let forceDirectionX = dx / distance;
-                        let forceDirectionY = dy / distance;
-                        let maxDistance = mouse.radius;
-                        let force = (maxDistance - distance) / maxDistance;
-                        let directionX = forceDirectionX * force * this.density;
-                        let directionY = forceDirectionY * force * this.density;
-
-                        if (distance < mouse.radius) {
-                            this.x -= directionX;
-                            this.y -= directionY;
-                        } else {
-                            if (this.x !== this.baseX) {
-                                let dx = this.x - this.baseX;
-                                this.x -= dx / 10;
-                            }
-                            if (this.y !== this.baseY) {
-                                let dy = this.y - this.baseY;
-                                this.y -= dy / 10;
-                            }
-                        }
-                    } else {
-                        if (this.x !== this.baseX) this.x -= (this.x - this.baseX) / 10;
-                        if (this.y !== this.baseY) this.y -= (this.y - this.baseY) / 10;
-                    }
-                    this.draw();
-                }
-            }
-
-            function connect() {
-                let opacityValue = 1;
-                for (let a = 0; a < particles.length; a++) {
-                    for (let b = a; b < particles.length; b++) {
-                        let distance = ((particles[a].x - particles[b].x) * (particles[a].x - particles[b].x))
-                                     + ((particles[a].y - particles[b].y) * (particles[a].y - particles[b].y));
-                        
-                        if (distance < (canvas.width / 10) * (canvas.height / 10)) {
-                            opacityValue = 1 - (distance / 10000);
-                            
-                            let isNearMouse = false;
-                            if (mouse.x !== undefined && mouse.y !== undefined) {
-                                let dxMouse = mouse.x - particles[a].x;
-                                let dyMouse = mouse.y - particles[a].y;
-                                let distMouse = Math.sqrt(dxMouse*dxMouse + dyMouse*dyMouse);
-                                if (distMouse < mouse.radius) isNearMouse = true;
-                            }
-                            
-                            if (isNearMouse) {
-                                ctx.strokeStyle = `rgba(255, 69, 0, ${opacityValue})`;
-                                ctx.lineWidth = 1.5; 
-                            } else {
-                                ctx.strokeStyle = `rgba(26, 26, 26, ${opacityValue * 0.2})`;
-                                ctx.lineWidth = 0.5;
-                            }
-                            
-                            ctx.beginPath();
-                            ctx.moveTo(particles[a].x, particles[a].y);
-                            ctx.lineTo(particles[b].x, particles[b].y);
-                            ctx.stroke();
-                        }
-                    }
-                }
-            }
-
-            function animate() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                for (let i = 0; i < particles.length; i++) {
-                    particles[i].update();
-                }
-                connect();
-                requestAnimationFrame(animate);
-            }
-
-            initCanvas();
-            animate();
-        });
-    </script>
+  <script src="script.js"></script>
 </body>
 </html>
