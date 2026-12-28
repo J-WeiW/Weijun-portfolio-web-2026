@@ -220,8 +220,8 @@ function renderProjects() {
     return `
       <article class="project-card">
         <a class="project-media" href="${escapeHTML(project.video)}" target="_blank" rel="noopener" aria-label="${escapeHTML((currentLang === 'zh' ? '观看视频：' : 'Watch video: ') + title)}">
-          <span class="media-placeholder">PROJECT / ${String(index + 1).padStart(2, '0')}</span>
-          <video src="${escapeHTML(project.video)}" loop muted playsinline preload="metadata" aria-hidden="true"></video>
+          <span class="media-placeholder"><i></i><span>${currentLang === 'zh' ? '正在加载' : 'Loading'}</span></span>
+          <video src="${escapeHTML(project.video)}#t=0.1" loop muted playsinline preload="metadata" aria-hidden="true"></video>
           <span class="media-index">${String(index + 1).padStart(2, '0')} / ${String(visibleProjects.length).padStart(2, '0')}</span>
           <span class="media-action"><i class="ph ph-arrow-up-right"></i></span>
         </a>
@@ -241,7 +241,18 @@ function renderProjects() {
   if (projectVideoObserver) projectVideoObserver.disconnect();
   const projectVideos = container.querySelectorAll('video');
   projectVideos.forEach(video => {
-    video.addEventListener('error', () => { video.style.display = 'none'; }, { once: true });
+    const box = video.parentElement;
+    const ready = () => box.classList.add('is-loaded');
+    video.addEventListener('loadeddata', ready, { once: true });
+    video.addEventListener('playing', ready, { once: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.addEventListener('loadedmetadata', ready, { once: true });
+    }
+    video.addEventListener('error', () => {
+      video.style.display = 'none';
+      box.classList.add('is-error');
+      box.querySelector('.media-placeholder span').textContent = currentLang === 'zh' ? '预览暂时无法加载' : 'Preview unavailable';
+    }, { once: true });
   });
   if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     projectVideoObserver = new IntersectionObserver(entries => {
